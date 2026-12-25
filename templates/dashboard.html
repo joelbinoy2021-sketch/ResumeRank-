@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – ResumeRank{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block app_content %}
+<!-- Welcome Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">Welcome back, {{ current_user.full_name.split()[0] }}</h3>
+    <p class="text-muted mb-0 small">
+      {% if current_user.target_role %}
+        Tracking progress toward <strong>{{ current_user.target_role }}</strong> ·
+      {% endif %}
+      Here's your resume readiness overview.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('analysis.compare') }}" class="btn btn-rr-outline btn-sm px-3">
+      <i class="bi bi-layout-split me-1"></i> Compare Versions
+    </a>
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-rr-primary btn-sm px-3">
+      <i class="bi bi-cloud-arrow-up me-1"></i> Analyze Resume
+    </a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 g-lg-4 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="rr-card rr-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="text-muted small fw-semibold">Resumes Analyzed</span>
+        <span class="rr-stat-icon" style="background: rgba(37,99,235,0.1); color: var(--rr-primary);">
+          <i class="bi bi-file-earmark-check"></i>
+        </span>
+      </div>
+      <div class="rr-stat-value mb-1">{{ total_analyses }}</div>
+      <div class="text-muted small">{{ resumes_count }} PDF file(s) uploaded</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="rr-card rr-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="text-muted small fw-semibold">Average Score</span>
+        <span class="rr-stat-icon" style="background: rgba(124,58,237,0.1); color: var(--rr-purple);">
+          <i class="bi bi-speedometer2"></i>
+        </span>
+      </div>
+      <div class="rr-stat-value mb-1">{{ avg_score }}<span class="fs-6 fw-medium text-muted"> /100</span></div>
+      <div class="text-muted small">Estimated quality metric</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="rr-card rr-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="text-muted small fw-semibold">Latest Analysis</span>
+        <span class="rr-stat-icon" style="background: rgba(5,150,105,0.1); color: var(--rr-success);">
+          <i class="bi bi-award"></i>
+        </span>
+      </div>
+      {% if latest_analysis %}
+        <div class="rr-stat-value mb-1">{{ latest_analysis.overall_score }}<span class="fs-6 fw-medium text-muted"> /100</span></div>
+        <div class="text-muted small text-truncate">{{ latest_analysis.resume.original_filename }}</div>
+      {% else %}
+        <div class="rr-stat-value mb-1 text-muted">—</div>
+        <div class="text-muted small">No analyses yet</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="rr-card rr-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="text-muted small fw-semibold">Skills Identified</span>
+        <span class="rr-stat-icon" style="background: rgba(217,119,6,0.1); color: var(--rr-warning);">
+          <i class="bi bi-tags"></i>
+        </span>
+      </div>
+      <div class="rr-stat-value mb-1">{{ skills_count }}</div>
+      <div class="text-muted small">Unique technical &amp; soft skills</div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart & Latest Snapshot -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Score Progression</h6>
+          <span class="small text-muted">Your estimated resume &amp; job match scores over recent analyses</span>
+        </div>
+      </div>
+      <div class="rr-card-body">
+        {% if chart_labels %}
+          <div style="height: 250px;">
+            <canvas id="scoreTrendChart"></canvas>
+          </div>
+        {% else %}
+          <div class="text-center py-5">
+            <div class="rr-stat-icon mx-auto mb-3" style="background: #f1f5f9; color: var(--rr-muted); width: 56px; height: 56px; font-size: 1.5rem;">
+              <i class="bi bi-graph-up"></i>
+            </div>
+            <h6 class="fw-bold mb-1">No trend data yet</h6>
+            <p class="text-muted small mb-3">Upload your first PDF resume to see your score chart come to life.</p>
+            <a href="{{ url_for('resume.upload') }}" class="btn btn-rr-primary btn-sm px-3">Upload First Resume</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Skills Identified</h6>
+        <span class="rr-pill rr-pill-blue">{{ skills_count }}</span>
+      </div>
+      <div class="rr-card-body d-flex flex-column">
+        {% if top_skills %}
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for skill in top_skills %}
+              <span class="rr-pill rr-pill-slate">{{ skill }}</span>
+            {% endfor %}
+          </div>
+          {% if latest_analysis %}
+            <a href="{{ url_for('analysis.view', analysis_id=latest_analysis.id) }}" class="btn btn-rr-soft w-100 mt-auto">
+              View Latest Report <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          {% endif %}
+        {% else %}
+          <div class="text-center py-4 my-auto">
+            <p class="text-muted small mb-0">Skills extracted from your uploaded resumes will appear here.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Analysis History -->
+<div class="rr-card">
+  <div class="rr-card-header">
+    <h6 class="fw-bold mb-0">Recent Analysis History</h6>
+    <a href="{{ url_for('analysis.history') }}" class="small fw-semibold text-decoration-none">View All <i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="table-responsive">
+    <table class="table rr-table mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Resume File</th>
+          <th>Date</th>
+          <th>Score</th>
+          <th>Job Match</th>
+          <th>Target Role</th>
+          <th class="text-end pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_analyses %}
+          <tr>
+            <td class="ps-4 fw-medium" style="color: var(--rr-navy);">
+              <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>{{ item.resume.original_filename }}
+            </td>
+            <td class="text-muted small">{{ item.created_at.strftime('%b %d, %Y') }}</td>
+            <td>
+              <span class="rr-pill rr-pill-{% if item.overall_score >= 80 %}green{% elif item.overall_score >= 60 %}blue{% else %}amber{% endif %}">
+                {{ item.overall_score }}/100
+              </span>
+            </td>
+            <td>
+              {% if item.job_match_score is not none %}
+                <span class="rr-pill rr-pill-purple">{{ item.job_match_score }}%</span>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ item.job_description.title if item.job_description else 'General Review' }}</td>
+            <td class="text-end pe-4">
+              <a href="{{ url_for('analysis.view', analysis_id=item.id) }}" class="btn btn-sm btn-rr-soft">Open</a>
+              <a href="{{ url_for('analysis.download_pdf', analysis_id=item.id) }}" class="btn btn-sm btn-rr-outline py-1 px-2" title="Download PDF">
+                <i class="bi bi-download"></i>
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted">
+              No analyses recorded yet. <a href="{{ url_for('resume.upload') }}" class="fw-semibold">Analyze your first resume</a> to get started!
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if chart_labels %}
+<script>
+  const ctx = document.getElementById("scoreTrendChart").getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+  gradient.addColorStop(0, "rgba(37, 99, 235, 0.28)");
+  gradient.addColorStop(1, "rgba(37, 99, 235, 0.02)");
+
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: {{ chart_labels | tojson }},
+      datasets: [
+        {
+          label: "Resume Score",
+          data: {{ chart_scores | tojson }},
+          borderColor: "#2563eb",
+          backgroundColor: gradient,
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: "#2563eb",
+          pointRadius: 4,
+          pointHoverRadius: 6
+        },
+        {
+          label: "Job Match %",
+          data: {{ chart_matches | tojson }},
+          borderColor: "#7c3aed",
+          backgroundColor: "transparent",
+          borderWidth: 2,
+          borderDash: [5, 5],
+          tension: 0.35,
+          spanGaps: true,
+          pointBackgroundColor: "#7c3aed",
+          pointRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "top",
+          align: "end",
+          labels: { color: "#1e293b", boxWidth: 10, usePointStyle: true }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { color: "#475569" },
+          grid: { color: "rgba(30,41,59,0.08)" }
+        },
+        x: {
+          ticks: { color: "#475569" },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

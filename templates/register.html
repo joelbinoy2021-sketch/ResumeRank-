@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}Create Account – ResumeRank{% endblock %}
+
+{% block public_content %}
+<div class="rr-auth-bg d-flex flex-column justify-content-center align-items-center p-3 py-5">
+  <a href="{{ url_for('index') }}" class="rr-brand mb-4">
+    {% include "components/_logo.html" %}
+    <span class="rr-brand-text fs-4">ResumeRank</span>
+  </a>
+
+  <div class="rr-card p-4 p-sm-5 w-100" style="max-width: 480px;">
+    <h3 class="fw-bold mb-1">Create your account</h3>
+    <p class="text-muted small mb-4">Start analyzing your resume privately in under a minute.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} rr-alert py-2 px-3 small" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.register') }}" data-loading="Creating account...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="mb-3">
+        <label for="full_name" class="form-label fw-medium small">Full Name</label>
+        <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="e.g. Alex Rivera" required autofocus />
+      </div>
+      <div class="mb-3">
+        <label for="email" class="form-label fw-medium small">Email Address</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="you@example.com" required />
+      </div>
+      <div class="mb-3">
+        <label for="target_role" class="form-label fw-medium small">Target Role <span class="text-muted fw-normal">(Optional)</span></label>
+        <input type="text" class="form-control" id="target_role" name="target_role" value="{{ form_data.get('target_role', '') }}" placeholder="e.g. Full-Stack Python Developer" />
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6">
+          <label for="password" class="form-label fw-medium small">Password</label>
+          <input type="password" class="form-control" id="password" name="password" placeholder="Min. 8 characters" minlength="8" required />
+        </div>
+        <div class="col-sm-6">
+          <label for="confirm_password" class="form-label fw-medium small">Confirm Password</label>
+          <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Repeat password" minlength="8" required />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-rr-primary w-100 py-2">Get Started</button>
+    </form>
+
+    <div class="text-center mt-4 small text-muted">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

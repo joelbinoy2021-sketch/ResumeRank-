@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}ResumeRank – Make Your Resume Job-Ready{% endblock %}
+
+{% block public_content %}
+<!-- Glassmorphic Navbar -->
+<nav class="navbar navbar-expand-lg rr-navbar sticky-top py-3">
+  <div class="container">
+    <a class="rr-brand" href="{{ url_for('index') }}">
+      {% include "components/_logo.html" %}
+      <span class="rr-brand-text">ResumeRank</span>
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="landingNav">
+      <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+        <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="#features">Features</a></li>
+        <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="#how-it-works">How It Works</a></li>
+        <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="#ethics">Ethical AI</a></li>
+      </ul>
+      <div class="d-flex gap-2">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-rr-primary">Open Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-rr-outline">Sign In</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-rr-primary">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Flash Messages (e.g., sign-out or account deleted notices) -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} rr-alert alert-dismissible fade show auto-dismiss mb-0" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Hero Section -->
+<section class="rr-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="rr-eyebrow mb-3">
+          <i class="bi bi-shield-check"></i> AI-Powered &amp; Ethical Resume Intelligence
+        </span>
+        <h1 class="rr-hero-title mb-3">
+          Make Your Resume <span class="rr-gradient-text">Job-Ready.</span>
+        </h1>
+        <p class="lead text-muted mb-4" style="font-size: 1.12rem; line-height: 1.65;">
+          ResumeRank analyzes your PDF resume, compares it against target job descriptions,
+          surfaces honest skill gaps, and delivers actionable before-and-after improvements —
+          all in one calm, private workspace.
+        </p>
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+          <a href="{{ url_for('auth.register') if not current_user.is_authenticated else url_for('resume.upload') }}" class="btn btn-rr-primary btn-lg px-4">
+            Get Started Free <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="#how-it-works" class="btn btn-rr-outline btn-lg px-4">
+            See How It Works
+          </a>
+        </div>
+        <div class="d-flex flex-wrap gap-4 text-muted small">
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> PDF Section Parsing</span>
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> JD Skill Gap Charts</span>
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> ReportLab PDF Export</span>
+        </div>
+      </div>
+
+      <!-- Elevated SaaS Product Preview Card -->
+      <div class="col-lg-6">
+        <div class="rr-hero-mock">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <span class="rounded-circle bg-danger opacity-50" style="width:10px;height:10px;"></span>
+              <span class="rounded-circle bg-warning opacity-50" style="width:10px;height:10px;"></span>
+              <span class="rounded-circle bg-success opacity-50" style="width:10px;height:10px;"></span>
+              <span class="ms-2 small text-muted fw-medium">Analysis Report Preview</span>
+            </div>
+            <span class="rr-pill rr-pill-green"><i class="bi bi-stars"></i> Estimated Score</span>
+          </div>
+
+          <div class="row g-3 align-items-center mb-3">
+            <div class="col-sm-5 text-center">
+              <div class="p-3 rounded-4" style="background: var(--rr-gradient-soft);">
+                <div class="small text-muted fw-semibold text-uppercase mb-1" style="letter-spacing:0.05em;">Resume Score</div>
+                <div class="display-5 fw-bold rr-gradient-text mb-0">84</div>
+                <div class="small text-muted">out of 100 · Strong</div>
+              </div>
+            </div>
+            <div class="col-sm-7">
+              <div class="mb-2">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="fw-medium">Structure &amp; Sections</span>
+                  <span class="fw-semibold text-primary">92%</span>
+                </div>
+                <div class="progress rounded-pill" style="height: 8px;">
+                  <div class="progress-bar" style="width: 92%; background: var(--rr-primary);"></div>
+                </div>
+              </div>
+              <div class="mb-2">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="fw-medium">Skills Clarity</span>
+                  <span class="fw-semibold" style="color: var(--rr-purple);">86%</span>
+                </div>
+                <div class="progress rounded-pill" style="height: 8px;">
+                  <div class="progress-bar" style="width: 86%; background: var(--rr-purple);"></div>
+                </div>
+              </div>
+              <div>
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="fw-medium">JD Keyword Overlap</span>
+                  <span class="fw-semibold text-success">78%</span>
+                </div>
+                <div class="progress rounded-pill" style="height: 8px;">
+                  <div class="progress-bar bg-success" style="width: 78%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-4 bg-light border">
+            <div class="small fw-semibold text-dark mb-2">Matched &amp; Priority Skills</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="rr-pill rr-pill-green"><i class="bi bi-check2"></i> Python</span>
+              <span class="rr-pill rr-pill-green"><i class="bi bi-check2"></i> Flask</span>
+              <span class="rr-pill rr-pill-green"><i class="bi bi-check2"></i> SQL</span>
+              <span class="rr-pill rr-pill-green"><i class="bi bi-check2"></i> REST API</span>
+              <span class="rr-pill rr-pill-amber"><i class="bi bi-arrow-up-right"></i> Docker (Learn)</span>
+              <span class="rr-pill rr-pill-blue"><i class="bi bi-lightning"></i> CI/CD</span>
+            </div>
+          </div>
+          <div class="mt-3 small text-muted text-center">
+            Scores are helpful estimates — never guarantees of recruitment outcomes.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5 my-3">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+      <span class="rr-eyebrow mb-2">Everything You Need</span>
+      <h2 class="fw-bold display-6 mb-2">Thoughtful tools that elevate your application</h2>
+      <p class="text-muted">Designed to be clear, honest, and immediately actionable — without clutter or gimmicks.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon"><i class="bi bi-file-earmark-text"></i></div>
+          <h5 class="fw-bold mb-2">Smart PDF Extraction</h5>
+          <p class="text-muted small mb-0">Parses Contact, Summary, Education, Skills, Experience, Projects, and Certifications — and detects scanned PDFs that need OCR.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon" style="color: var(--rr-purple);"><i class="bi bi-cpu"></i></div>
+          <h5 class="fw-bold mb-2">Structured AI Analysis</h5>
+          <p class="text-muted small mb-0">Validated JSON insights covering overall estimated score, technical &amp; soft skills, strengths, weaknesses, and missing sections.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon" style="color: var(--rr-success);"><i class="bi bi-intersect"></i></div>
+          <h5 class="fw-bold mb-2">Job Description Matching</h5>
+          <p class="text-muted small mb-0">Paste any target role to see keyword overlap, matching skills, missing skills, and tailored tips to improve relevance honestly.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon" style="color: var(--rr-warning);"><i class="bi bi-bar-chart-line"></i></div>
+          <h5 class="fw-bold mb-2">Skills Gap Priority Charts</h5>
+          <p class="text-muted small mb-0">Interactive Chart.js visualizations group missing skills by High, Medium, and Low priority so you know what to learn next.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon" style="color: var(--rr-indigo);"><i class="bi bi-magic"></i></div>
+          <h5 class="fw-bold mb-2">Before &amp; After Assistant</h5>
+          <p class="text-muted small mb-0">Clear ethical rewriting examples for summaries, bullets, projects, and achievements — without ever inventing experience.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="rr-card rr-card-hover h-100 p-4">
+          <div class="rr-feature-icon" style="color: var(--rr-danger);"><i class="bi bi-file-earmark-pdf"></i></div>
+          <h5 class="fw-bold mb-2">Downloadable PDF Reports</h5>
+          <p class="text-muted small mb-0">Export crisp, formatted ReportLab summaries anytime, compare resume versions side-by-side, and track progress privately.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="py-5 border-top border-bottom" style="background: rgba(255,255,255,0.42); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);">
+  <div class="container py-2">
+    <div class="text-center mx-auto mb-5" style="max-width: 600px;">
+      <span class="rr-eyebrow mb-2">Simple Workflow</span>
+      <h2 class="fw-bold display-6 mb-2">Three calm steps to a stronger resume</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="p-3">
+          <div class="rr-step-num mb-3">1</div>
+          <h5 class="fw-bold">Upload Your PDF</h5>
+          <p class="text-muted small mb-0">Securely upload your resume PDF. We extract text locally and let you verify every detected section before analyzing.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3">
+          <div class="rr-step-num mb-3">2</div>
+          <h5 class="fw-bold">Add a Job Description</h5>
+          <p class="text-muted small mb-0">Optionally paste a target posting to unlock skill gap priority charts, keyword overlap, and role-specific suggestions.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3">
+          <div class="rr-step-num mb-3">3</div>
+          <h5 class="fw-bold">Refine &amp; Export Report</h5>
+          <p class="text-muted small mb-0">Review strengths, before/after examples, compare versions over time, and download a shareable PDF report.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Ethical AI Banner -->
+<section id="ethics" class="py-5">
+  <div class="container">
+    <div class="rr-card p-4 p-lg-5" style="background: var(--rr-gradient-soft); border-color: rgba(37,99,235,0.14);">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <h3 class="fw-bold mb-2">Built on Ethical Resume Standards</h3>
+          <p class="text-muted mb-0">
+            ResumeRank never invents qualifications, certifications, employment history, or fake metrics — and never
+            tells you to claim skills you don't possess. Scores are transparent estimates to guide genuine improvement.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-rr-primary btn-lg px-4">
+            Create Free Account
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="py-4 border-top" style="background: rgba(255,255,255,0.52); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);">
+  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
+    <div class="d-flex align-items-center gap-2">
+      {% set logo_style = "width:26px;height:26px;border-radius:8px;" %}
+      {% include "components/_logo.html" %}
+      <strong style="color: var(--rr-navy);">ResumeRank</strong> — AI Resume Analyzer
+    </div>
+    <div>Private SQLite storage · Secure Werkzeug hashing · Ethical AI guidance</div>
+  </div>
+</footer>
+{% endblock %}

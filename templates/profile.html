@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Profile – ResumeRank{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block app_content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="rr-card">
+      <div class="rr-card-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="rr-avatar" style="width: 48px; height: 48px; font-size: 1rem;">{{ current_user.initials }}</div>
+          <div>
+            <h6 class="fw-bold mb-0">{{ current_user.full_name }}</h6>
+            <span class="small text-muted">Member since {{ current_user.created_at.strftime('%B %Y') }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="rr-card-body">
+        <form method="POST" action="{{ url_for('auth.profile') }}" data-loading="Saving profile...">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Full Name</label>
+            <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Email Address</label>
+            <input type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled />
+            <div class="form-text">Your email is used to sign in and cannot be changed here.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Target Role</label>
+            <input type="text" name="target_role" class="form-control" value="{{ current_user.target_role or '' }}" placeholder="e.g. Data Analyst, Backend Engineer" />
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-medium">Experience Level</label>
+            <select name="experience_level" class="form-select">
+              {% for lvl in ['Student / Fresher', 'Entry-Level', 'Mid-Level', 'Senior', 'Career Switcher'] %}
+                <option value="{{ lvl }}" {% if current_user.experience_level == lvl %}selected{% endif %}>{{ lvl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-rr-primary px-4">Save Profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

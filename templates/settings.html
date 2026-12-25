@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Settings – ResumeRank{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block app_content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-7">
+    <!-- AI Engine Preferences -->
+    <div class="rr-card mb-4">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">AI Analysis Engine</h6>
+          <span class="small text-muted">Choose how ResumeRank analyzes your resumes</span>
+        </div>
+        {% if ai_configured %}
+          <span class="rr-pill rr-pill-green"><i class="bi bi-check-circle-fill"></i> Gemini API Ready</span>
+        {% else %}
+          <span class="rr-pill rr-pill-amber"><i class="bi bi-info-circle-fill"></i> Local Mode Active</span>
+        {% endif %}
+      </div>
+      <div class="rr-card-body">
+        <form method="POST" action="{{ url_for('auth.settings') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="preferences" />
+          <div class="mb-3">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="radio" name="preferred_ai_mode" id="modeAuto" value="auto" {% if current_user.preferred_ai_mode != 'local' %}checked{% endif %} />
+              <label class="form-check-label fw-medium" for="modeAuto">
+                Auto (Use Gemini AI when configured, otherwise Local Analyzer)
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="preferred_ai_mode" id="modeLocal" value="local" {% if current_user.preferred_ai_mode == 'local' %}checked{% endif %} />
+              <label class="form-check-label fw-medium" for="modeLocal">
+                Local Heuristic Analyzer Only (Offline &amp; instant)
+              </label>
+            </div>
+          </div>
+          {% if not ai_configured %}
+            <div class="rr-disclaimer mb-3">
+              To enable live Gemini AI analysis, copy <code>.env.example</code> to <code>.env</code>, set
+              <code>GEMINI_API_KEY</code>, and restart the Flask server. API keys remain strictly server-side.
+            </div>
+          {% endif %}
+          <button type="submit" class="btn btn-rr-primary btn-sm px-4">Save Preferences</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="rr-card">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Security &amp; Password</h6>
+          <span class="small text-muted">Passwords are protected with Werkzeug salted hashing</span>
+        </div>
+      </div>
+      <div class="rr-card-body">
+        <form method="POST" action="{{ url_for('auth.settings') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="password" />
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Current Password</label>
+            <input type="password" name="current_password" class="form-control" required />
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label class="form-label small fw-medium">New Password</label>
+              <input type="password" name="new_password" class="form-control" minlength="8" required />
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-medium">Confirm New Password</label>
+              <input type="password" name="confirm_password" class="form-control" minlength="8" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-rr-outline btn-sm px-4">Update Password</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Danger Zone: Delete Account & Data -->
+    <div class="rr-card mt-4" style="border-color: rgba(220, 38, 38, 0.25);">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold text-danger mb-0">Delete Account &amp; Data</h6>
+          <span class="small text-muted">Permanently removes your profile, uploaded resumes, and all analyses</span>
+        </div>
+      </div>
+      <div class="rr-card-body">
+        <form method="POST" action="{{ url_for('auth.delete_account') }}" onsubmit="return confirm('This permanently deletes your account and all uploaded resumes. Continue?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Type <strong>{{ current_user.email }}</strong> to confirm</label>
+            <input type="email" name="confirm_email" class="form-control" placeholder="{{ current_user.email }}" required />
+          </div>
+          <button type="submit" class="btn btn-outline-danger btn-sm px-4">Permanently Delete My Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

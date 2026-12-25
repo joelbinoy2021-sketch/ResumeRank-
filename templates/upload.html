@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Analyze Resume – ResumeRank{% endblock %}
+{% block page_title %}Analyze Resume{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+  <!-- Left: Upload PDF Card -->
+  <div class="col-lg-5">
+    <div class="rr-card mb-4">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Step 1: Upload Resume</h6>
+          <span class="small text-muted">Max 10 MB · PDF, DOCX, or TXT supported</span>
+        </div>
+      </div>
+      <div class="rr-card-body">
+        <form method="POST" action="{{ url_for('resume.upload') }}" enctype="multipart/form-data" data-loading="Extracting resume text...">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="rr-dropzone mb-3" id="rrDropzone">
+            <div class="rr-dropzone-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+            <h6 class="fw-bold mb-1">Drop your resume here</h6>
+            <p class="text-muted small mb-0">PDF, Word (.docx), or Text (.txt) — click to browse</p>
+            <input type="file" name="resume_file" id="resume_file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="d-none" required />
+          </div>
+          <div id="rrSelectedFile" class="alert alert-light border small d-none py-2 px-3 mb-3"></div>
+          <button type="submit" class="btn btn-rr-primary w-100">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i> Upload &amp; Extract Text
+          </button>
+        </form>
+        <div class="rr-disclaimer mt-3">
+          <i class="bi bi-lock-fill me-1 text-primary"></i>
+          Your uploaded resume is private to your account and stored with a randomized filename.
+        </div>
+      </div>
+    </div>
+
+    <!-- Previously Uploaded Resumes -->
+    <div class="rr-card">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Your Uploaded Resumes</h6>
+        <span class="rr-pill rr-pill-slate">{{ existing_resumes|length }}</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for res in existing_resumes %}
+          <div class="list-group-item px-4 py-3 d-flex align-items-center justify-content-between gap-2 {% if selected_resume is defined and selected_resume.id == res.id %}bg-light{% endif %}">
+            <div class="min-w-0">
+              <div class="fw-semibold small text-truncate" style="color: var(--rr-navy);">
+                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> {{ res.original_filename }}
+              </div>
+              <div class="text-muted" style="font-size: 0.76rem;">
+                {{ res.page_count }} page(s) · {{ res.file_size_kb }} KB · {{ res.uploaded_at.strftime('%b %d, %Y') }}
+                {% if res.is_scanned %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis ms-1">OCR Needed</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <a href="{{ url_for('resume.review', resume_id=res.id) }}" class="btn btn-sm btn-rr-soft py-1 px-2">Select</a>
+              <form method="POST" action="{{ url_for('resume.delete', resume_id=res.id) }}" onsubmit="return confirm('Delete this resume and all its analyses?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 border-0" title="Delete">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <div class="p-4 text-center text-muted small">
+            No resumes uploaded yet.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Review Extracted Text & Run Analysis -->
+  <div class="col-lg-7">
+    {% if selected_resume is defined and selected_resume %}
+      <div class="rr-card mb-4">
+        <div class="rr-card-header">
+          <div>
+            <h6 class="fw-bold mb-0">Step 2: Review Extracted Content</h6>
+            <span class="small text-muted">{{ selected_resume.original_filename }} ({{ selected_resume.page_count }} page(s))</span>
+          </div>
+          {% if selected_resume.is_scanned %}
+            <span class="rr-pill rr-pill-amber"><i class="bi bi-exclamation-triangle"></i> OCR Required</span>
+          {% else %}
+            <span class="rr-pill rr-pill-green"><i class="bi bi-check2-circle"></i> Text Ready</span>
+          {% endif %}
+        </div>
+        <div class="rr-card-body">
+          {% if selected_resume.is_scanned %}
+            <div class="alert alert-warning rr-alert mb-0">
+              <h6 class="fw-bold mb-1"><i class="bi bi-scanner me-1"></i> Scanned PDF Detected — OCR Required</h6>
+              <p class="small mb-0">
+                Very little selectable text was found in this PDF. Rather than pretending extraction succeeded,
+                please upload a text-based PDF exported from Word, Google Docs, or LaTeX (or run OCR on it first).
+              </p>
+            </div>
+          {% else %}
+            <div class="mb-3">
+              <div class="small fw-semibold text-muted mb-2">Detected Sections</div>
+              <div class="d-flex flex-wrap gap-2">
+                {% for sec_name in ['Contact Information', 'Professional Summary', 'Education', 'Technical Skills', 'Work Experience', 'Projects', 'Certifications'] %}
+                  {% if sec_name in selected_resume.sections %}
+                    <span class="rr-pill rr-pill-green"><i class="bi bi-check2"></i> {{ sec_name }}</span>
+                  {% else %}
+                    <span class="rr-pill rr-pill-slate opacity-75"><i class="bi bi-dash"></i> {{ sec_name }}</span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="small fw-semibold text-muted mb-2">Extracted Resume Text Preview</div>
+            <div class="rr-code-preview">{{ selected_resume.extracted_text }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not selected_resume.is_scanned %}
+        <div class="rr-card">
+          <div class="rr-card-header">
+            <div>
+              <h6 class="fw-bold mb-0">Step 3: Compare with Job Description (Optional) &amp; Run Analysis</h6>
+              <span class="small text-muted">Paste a job posting to unlock Job Match % and Skills Gap Priority Charts</span>
+            </div>
+          </div>
+          <div class="rr-card-body">
+            <form method="POST" action="{{ url_for('analysis.run', resume_id=selected_resume.id) }}" data-loading="Analyzing your resume...">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                  <label class="form-label small fw-medium">Target Job Title <span class="text-muted fw-normal">(Optional)</span></label>
+                  <input type="text" name="job_title" class="form-control" placeholder="e.g. Junior Python Developer" value="{{ current_user.target_role or '' }}" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label small fw-medium">Company <span class="text-muted fw-normal">(Optional)</span></label>
+                  <input type="text" name="company" class="form-control" placeholder="e.g. Acme Tech" />
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-medium">Job Description <span class="text-muted fw-normal">(Optional)</span></label>
+                <textarea name="job_description" rows="6" class="form-control" placeholder="Paste the full job description here to compare required skills, keywords, and relevance..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-rr-primary w-100 py-2">
+                <i class="bi bi-stars me-1"></i> Run AI Resume Analysis
+              </button>
+              <div class="rr-disclaimer mt-3">
+                <strong>Ethical AI Notice:</strong> ResumeRank scores are estimates, not hiring guarantees. Keyword overlap is not identical to true job suitability.
+              </div>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="rr-card h-100 d-flex align-items-center justify-content-center p-5 text-center">
+        <div style="max-width: 380px;">
+          <div class="rr-dropzone-icon mx-auto mb-3"><i class="bi bi-file-earmark-text"></i></div>
+          <h5 class="fw-bold mb-2">Ready when you are</h5>
+          <p class="text-muted small mb-0">
+            Upload a PDF resume on the left (or select one you previously uploaded) to inspect the extracted
+            text, check detected sections, and run a personalized analysis.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

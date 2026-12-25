@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Analysis History – ResumeRank{% endblock %}
+{% block page_title %}Analysis History{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Your Analysis History</h4>
+    <p class="text-muted small mb-0">Review past reports, download PDFs, or compare different resume versions.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('analysis.compare') }}" class="btn btn-rr-outline btn-sm px-3">
+      <i class="bi bi-layout-split me-1"></i> Compare Versions
+    </a>
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-rr-primary btn-sm px-3">
+      <i class="bi bi-plus-lg me-1"></i> New Analysis
+    </a>
+  </div>
+</div>
+
+<div class="rr-card">
+  <div class="table-responsive">
+    <table class="table rr-table mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Resume</th>
+          <th>Date</th>
+          <th>Estimated Score</th>
+          <th>Job Match</th>
+          <th>Target Role</th>
+          <th>Engine</th>
+          <th class="text-end pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in analyses %}
+          <tr>
+            <td class="ps-4 fw-medium" style="color: var(--rr-navy);">
+              <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>{{ item.resume.original_filename }}
+            </td>
+            <td class="small text-muted">{{ item.created_at.strftime('%b %d, %Y · %H:%M') }}</td>
+            <td>
+              <span class="rr-pill rr-pill-{% if item.overall_score >= 80 %}green{% elif item.overall_score >= 60 %}blue{% else %}amber{% endif %}">
+                {{ item.overall_score }}/100 · {{ item.score_label }}
+              </span>
+            </td>
+            <td>
+              {% if item.job_match_score is not none %}
+                <span class="rr-pill rr-pill-purple">{{ item.job_match_score }}%</span>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ item.job_description.title if item.job_description else 'General Review' }}</td>
+            <td class="small text-muted" style="max-width: 190px;">
+              <div class="text-truncate" title="{{ item.analysis_source }}">{{ item.analysis_source }}</div>
+            </td>
+            <td class="text-end pe-4">
+              <div class="d-inline-flex gap-1">
+                <a href="{{ url_for('analysis.view', analysis_id=item.id) }}" class="btn btn-sm btn-rr-soft py-1 px-2">Open</a>
+                <a href="{{ url_for('analysis.download_pdf', analysis_id=item.id) }}" class="btn btn-sm btn-rr-outline py-1 px-2" title="Download PDF">
+                  <i class="bi bi-download"></i>
+                </a>
+                <form method="POST" action="{{ url_for('analysis.delete', analysis_id=item.id) }}" onsubmit="return confirm('Delete this analysis permanently?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 border-0" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+              No analyses saved yet. <a href="{{ url_for('resume.upload') }}" class="fw-semibold">Upload a resume</a> to create your first report.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

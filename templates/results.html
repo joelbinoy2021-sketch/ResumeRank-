@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+{% block title %}Analysis Report – ResumeRank{% endblock %}
+{% block page_title %}Analysis Report{% endblock %}
+
+{% block app_content %}
+{% set circumference = 376.99 %}
+{% set dash_offset = circumference - (analysis.overall_score / 100.0) * circumference %}
+
+<!-- Top Action Bar -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+      <h4 class="fw-bold mb-0">{{ resume.original_filename }}</h4>
+      <span class="rr-pill rr-pill-slate"><i class="bi bi-cpu"></i> {{ analysis.analysis_source }}</span>
+    </div>
+    <div class="text-muted small">
+      Analyzed on {{ analysis.created_at.strftime('%B %d, %Y at %H:%M UTC') }}
+      {% if jd %} · Compared with <strong>{{ jd.title }}</strong>{% if jd.company %} at {{ jd.company }}{% endif %}{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('analysis.download_pdf', analysis_id=analysis.id) }}" class="btn btn-rr-primary btn-sm px-3">
+      <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+    </a>
+    <a href="{{ url_for('resume.review', resume_id=resume.id) }}" class="btn btn-rr-outline btn-sm px-3">
+      <i class="bi bi-arrow-repeat me-1"></i> Re-analyze
+    </a>
+    <form method="POST" action="{{ url_for('analysis.delete', analysis_id=analysis.id) }}" onsubmit="return confirm('Delete this analysis report?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-3">
+        <i class="bi bi-trash"></i>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Score Overview Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="rr-card h-100 p-4 text-center d-flex flex-column justify-content-center">
+      <div class="text-uppercase small fw-semibold text-muted mb-3" style="letter-spacing:0.06em;">Estimated Resume Score</div>
+      <div class="rr-score-ring mb-3">
+        <svg width="148" height="148" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(30,41,59,0.10)" stroke-width="11" />
+          <circle cx="70" cy="70" r="60" fill="none"
+            stroke="url(#rrScoreGrad)"
+            stroke-width="11"
+            stroke-linecap="round"
+            stroke-dasharray="{{ circumference }}"
+            stroke-dashoffset="{{ dash_offset }}" />
+          <defs>
+            <linearGradient id="rrScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2563eb" />
+              <stop offset="50%" stop-color="#4f46e5" />
+              <stop offset="100%" stop-color="#7c3aed" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="rr-score-ring-value">
+          <span class="display-6 fw-bold mb-0" style="color: var(--rr-navy);">{{ analysis.overall_score }}</span>
+          <span class="small text-muted">/ 100 · {{ analysis.score_label }}</span>
+        </div>
+      </div>
+      <div class="small text-muted">
+        {{ data.score_disclaimer }}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Score Breakdown</h6>
+        {% if data.job_match %}
+          <span class="rr-pill rr-pill-purple"><i class="bi bi-intersect"></i> Job Match Estimate: {{ data.job_match.match_percentage }}%</span>
+        {% endif %}
+      </div>
+      <div class="rr-card-body">
+        {% set bd = data.score_breakdown %}
+        {% for label, val, color in [
+          ('Content & Impact', bd.content_impact, '#2563eb'),
+          ('Structure & Sections', bd.structure_sections, '#6366f1'),
+          ('Skills Clarity', bd.skills_clarity, '#7c3aed'),
+          ('ATS Readability', bd.ats_readability, '#059669')
+        ] %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-medium">{{ label }}</span>
+              <span class="fw-bold" style="color: {{ color }};">{{ val }}/100</span>
+            </div>
+            <div class="progress rounded-pill" style="height: 10px; background: #f1f5f9;">
+              <div class="progress-bar rounded-pill" style="width: {{ val }}%; background: {{ color }};"></div>
+            </div>
+          </div>
+        {% endfor %}
+
+        {% if data.missing_sections %}
+          <div class="mt-4 p-3 rounded-3 bg-warning-subtle text-warning-emphasis small">
+            <i class="bi bi-exclamation-circle-fill me-1"></i>
+            <strong>Missing / Unrecognized Sections:</strong> {{ data.missing_sections | join(', ') }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Job Description Match & Skills Gap -->
+{% if data.job_match %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Job Description Match</h6>
+          <span class="small text-muted">{{ data.job_match.relevant_experience }}</span>
+        </div>
+        <span class="fs-5 fw-bold" style="color: var(--rr-purple);">{{ data.job_match.match_percentage }}%</span>
+      </div>
+      <div class="rr-card-body">
+        <div class="mb-3">
+          <div class="small fw-semibold text-success mb-2"><i class="bi bi-check-circle-fill me-1"></i> Matching Skills ({{ data.job_match.matching_skills|length }})</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for s in data.job_match.matching_skills %}
+              <span class="rr-pill rr-pill-green">{{ s }}</span>
+            {% else %}
+              <span class="small text-muted">No exact skill matches detected.</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-danger mb-2"><i class="bi bi-x-circle-fill me-1"></i> Missing Skills ({{ data.job_match.missing_skills|length }})</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for s in data.job_match.missing_skills %}
+              <span class="rr-pill rr-pill-red">{{ s }}</span>
+            {% else %}
+              <span class="small text-success">Great alignment — no recognized skills missing!</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if data.job_match.keyword_matches %}
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-2">Matched Keywords</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for kw in data.job_match.keyword_matches %}
+                <span class="rr-pill rr-pill-slate">{{ kw }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if data.job_match.suggestions %}
+          <div class="mb-3">
+            <div class="small fw-semibold text-dark mb-1">Relevance Suggestions</div>
+            <ul class="small text-muted mb-0 ps-3">
+              {% for tip in data.job_match.suggestions %}
+                <li>{{ tip }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="rr-disclaimer">
+          <i class="bi bi-info-circle me-1 text-primary"></i> {{ data.job_match.disclaimer }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Skills Match Chart</h6>
+      </div>
+      <div class="rr-card-body d-flex flex-column justify-content-center align-items-center">
+        <div style="width: 240px; height: 240px;">
+          <canvas id="skillsGapChart"></canvas>
+        </div>
+        <div class="small text-muted text-center mt-3">
+          Visual comparison of skills present vs. missing from the target job description.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if data.skills_gap %}
+<div class="rr-card mb-4">
+  <div class="rr-card-header">
+    <div>
+      <h6 class="fw-bold mb-0">Skills Gap Learning Roadmap</h6>
+      <span class="small text-muted">Prioritized skills to build genuinely — never claim skills you do not have</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table rr-table mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Skill</th>
+          <th>Priority</th>
+          <th>Why It Matters</th>
+          <th class="pe-4">Recommended Ethical Step</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for gap in data.skills_gap %}
+          <tr>
+            <td class="ps-4 fw-semibold" style="color: var(--rr-navy);">{{ gap.skill }}</td>
+            <td>
+              <span class="rr-pill rr-pill-{% if gap.priority == 'High' %}red{% elif gap.priority == 'Medium' %}amber{% else %}blue{% endif %}">
+                {{ gap.priority }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ gap.reason }}</td>
+            <td class="small pe-4">{{ gap.suggestion }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Identified Skills & Summaries -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Technical Skills Identified</h6>
+        <span class="rr-pill rr-pill-blue">{{ data.technical_skills|length }}</span>
+      </div>
+      <div class="rr-card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in data.technical_skills %}
+            <span class="rr-pill rr-pill-blue">{{ s }}</span>
+          {% else %}
+            <span class="text-muted small">No technical skills clearly detected.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="rr-card h-100">
+      <div class="rr-card-header">
+        <h6 class="fw-bold mb-0">Soft Skills Identified</h6>
+        <span class="rr-pill rr-pill-purple">{{ data.soft_skills|length }}</span>
+      </div>
+      <div class="rr-card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in data.soft_skills %}
+            <span class="rr-pill rr-pill-purple">{{ s }}</span>
+          {% else %}
+            <span class="text-muted small">No explicit soft skills detected.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Section Summaries -->
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="rr-card h-100 p-4">
+      <div class="fw-bold mb-2"><i class="bi bi-mortarboard text-primary me-2"></i>Education Summary</div>
+      <p class="small text-muted mb-0">{{ data.education_summary }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="rr-card h-100 p-4">
+      <div class="fw-bold mb-2"><i class="bi bi-briefcase text-primary me-2"></i>Experience Summary</div>
+      <p class="small text-muted mb-0">{{ data.experience_summary }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="rr-card h-100 p-4">
+      <div class="fw-bold mb-2"><i class="bi bi-code-square text-primary me-2"></i>Project Analysis</div>
+      <p class="small text-muted mb-0">{{ data.project_analysis }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Strengths, Weaknesses & Actionable Suggestions -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="rr-card h-100 p-4">
+      <h6 class="fw-bold text-success mb-3"><i class="bi bi-check-circle-fill me-2"></i>Resume Strengths</h6>
+      <ul class="small mb-0 ps-3 d-grid gap-2">
+        {% for item in data.strengths %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="rr-card h-100 p-4">
+      <h6 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Weaknesses &amp; Gaps</h6>
+      <ul class="small mb-0 ps-3 d-grid gap-2">
+        {% for item in data.weaknesses %}
+          <li>{{ item }}</li>
+        {% else %}
+          <li class="text-muted">No major weaknesses flagged.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="rr-card mb-4">
+  <div class="rr-card-header">
+    <h6 class="fw-bold mb-0"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Actionable Improvement Suggestions</h6>
+  </div>
+  <div class="rr-card-body">
+    <ol class="mb-0 small d-grid gap-2 ps-3">
+      {% for item in data.actionable_suggestions %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+
+<!-- Ethical Before & After Improvement Assistant -->
+{% if data.improvements %}
+<div class="rr-card mb-4">
+  <div class="rr-card-header">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="bi bi-magic text-primary me-2"></i>Resume Improvement Assistant (Before &amp; After)</h6>
+      <span class="small text-muted">Ethical phrasing examples using bracketed placeholders instead of fabricated achievements</span>
+    </div>
+  </div>
+  <div class="rr-card-body d-grid gap-4">
+    {% for ex in data.improvements %}
+      <div>
+        <div class="fw-semibold small mb-2" style="color: var(--rr-navy);">{{ ex.section }}</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="rr-diff-before h-100">
+              <div class="text-danger fw-semibold text-uppercase mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Before</div>
+              {{ ex.before }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="rr-diff-after h-100">
+              <div class="text-success fw-semibold text-uppercase mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">After (Ethical Example)</div>
+              {{ ex.after }}
+            </div>
+          </div>
+        </div>
+        {% if ex.why %}
+          <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i> {{ ex.why }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="rr-disclaimer">
+  <i class="bi bi-shield-check text-primary me-1"></i> {{ data.ethics_note }}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if data.job_match %}
+<script>
+  const matchedCount = {{ data.job_match.matching_skills | length }};
+  const missingCount = {{ data.job_match.missing_skills | length }};
+  const chartData = (matchedCount === 0 && missingCount === 0) ? [1, 0] : [matchedCount, missingCount];
+
+  new Chart(document.getElementById("skillsGapChart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Matching Skills", "Missing Skills"],
+      datasets: [{
+        data: chartData,
+        backgroundColor: ["#059669", "#ef4444"],
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "68%",
+      plugins: {
+        legend: { position: "bottom", labels: { color: "#1e293b", boxWidth: 12, usePointStyle: true } }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}
