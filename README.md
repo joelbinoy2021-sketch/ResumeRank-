@@ -6,11 +6,17 @@
 
 A modern, full-stack Flask web application that analyzes resumes, compares them with target job descriptions, surfaces honest skill gaps, and delivers ethical, actionable improvements in a frosted glassmorphism dashboard.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-ResumeRank-2563EB?style=for-the-badge&logo=render&logoColor=white)](https://resumerank-i4up.onrender.com/)
+
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![Chart.js](https://img.shields.io/badge/Chart.js-4.4-FF6384?logo=chartdotjs&logoColor=white)](https://www.chartjs.org/)
 [![Deploy to Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=000)](https://render.com/)
+
+**[Try ResumeRank Live → https://resumerank-i4up.onrender.com/](https://resumerank-i4up.onrender.com/)**
+
+> *Note: Hosted on Render's free tier — the first visit after inactivity may take ~30–50 seconds to wake up.*
 
 </div>
 
